@@ -332,8 +332,10 @@ class RemehaModbusSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def unique_id(self) -> str:
-        """Return a unique ID."""
-        return f"{self._device_name}_{self._sensor_key}"
+        """Return a unique ID based on hardware identifiers."""
+        # Use host+port+slave_id instead of device_name to ensure uniqueness
+        # even if the user changes the device name in the config
+        return f"{self._host}_{self._port}_{self._slave_id}_{self._sensor_key}"
 
     @property
     def native_value(self):
