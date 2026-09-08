@@ -127,6 +127,7 @@ def _derive_sensor_attrs(register: RegisterDefinition) -> dict:
     device_class = None
     state_class = None
     entity_category = None
+    unique_key = f"{register.name}_{register.address}"
 
     # Determine device_class from unit
     if register.unit == "°C":
@@ -186,6 +187,7 @@ def _derive_sensor_attrs(register: RegisterDefinition) -> dict:
 
     return {
         "key": register.name,
+        "unique_key": unique_key,
         "unit": unit,
         "state_class": state_class,
         "device_class": device_class,
@@ -240,6 +242,7 @@ async def async_setup_entry(
                 port=port,
                 slave_id=slave_id,
                 sensor_key=sensor_def["key"],
+                unique_sensor_key=sensor_def["unique_key"],
                 unit=sensor_def["unit"],
                 state_class=sensor_def["state_class"],
                 device_class=sensor_def["device_class"],
@@ -264,6 +267,7 @@ async def async_setup_entry(
                         port=port,
                         slave_id=slave_id,
                         sensor_key=sensor_def["key"],
+                        unique_sensor_key=sensor_def["unique_key"],
                         unit=sensor_def["unit"],
                         state_class=sensor_def["state_class"],
                         device_class=sensor_def["device_class"],
@@ -289,6 +293,7 @@ class RemehaModbusSensor(CoordinatorEntity, SensorEntity):
         port: int,
         slave_id: int,
         sensor_key: str,
+        unique_sensor_key: str,
         unit: str | None,
         state_class: SensorStateClass | None,
         device_class: SensorDeviceClass | None,
@@ -303,6 +308,7 @@ class RemehaModbusSensor(CoordinatorEntity, SensorEntity):
         self._port = port
         self._slave_id = slave_id
         self._sensor_key = sensor_key
+        self._unique_sensor_key = unique_sensor_key
         self._model = model
         # For zone sensors, strip the "zoneN_" prefix from translation_key
         # and use translation_placeholders to inject the zone number
@@ -332,10 +338,13 @@ class RemehaModbusSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def unique_id(self) -> str:
-        """Return a unique ID based on hardware identifiers."""
-        # Use host+port+slave_id instead of device_name to ensure uniqueness
-        # even if the user changes the device name in the config
-        return f"{self._host}_{self._port}_{self._slave_id}_{self._sensor_key}"
+        """Return a unique ID based on hardware identifiers and register address."""
+        # Use host+port+slave_id plus an address-based suffix so duplicate register
+        # names in different sections do not collide in Home Assistant.
+        suffix = self._unique_sensor_key
+        if self._sensor_key.startswith("zone") and self._sensor_key.count("_") >= 2:
+            suffix = f"{suffix}_{self._sensor_key.split('_')[0]}"
+        return f"{self._host}_{self._port}_{self._slave_id}_{suffix}"
 
     @property
     def native_value(self):
