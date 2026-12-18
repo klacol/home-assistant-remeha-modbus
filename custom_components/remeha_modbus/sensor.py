@@ -3,6 +3,7 @@ import logging
 
 from homeassistant import core, config_entries
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers import entity_registry as er
 from homeassistant.components.sensor import (
     SensorStateClass,
     SensorEntity,
@@ -148,6 +149,44 @@ def _build_zone_sensor_definitions(zone_number: int) -> list[dict]:
     return definitions
 
 
+def _entity_unique_id(
+    host: str,
+    port: int,
+    slave_id: int,
+    sensor_key: str,
+    unique_sensor_key: str,
+) -> str:
+    """Build the stable entity unique ID for a sensor definition."""
+    suffix = unique_sensor_key
+    if sensor_key.startswith("zone") and sensor_key.count("_") >= 2:
+        suffix = f"{suffix}_{sensor_key.split('_')[0]}"
+    return f"{host}_{port}_{slave_id}_{suffix}"
+
+
+def _remove_orphaned_entities(hass, config_entry, expected_unique_ids: set[str]) -> None:
+    """Remove sensor registry entries left behind by older ID formats."""
+    registry = er.async_get(hass)
+    removed = 0
+    for registry_entry in er.async_entries_for_config_entry(
+        registry, config_entry.entry_id
+    ):
+        if (
+            registry_entry.domain != "sensor"
+            or registry_entry.platform != DOMAIN
+            or registry_entry.unique_id in expected_unique_ids
+        ):
+            continue
+        _LOGGER.debug(
+            "Removing orphaned legacy sensor entity %s (%s)",
+            registry_entry.entity_id,
+            registry_entry.unique_id,
+        )
+        registry.async_remove(registry_entry.entity_id)
+        removed += 1
+    if removed:
+        _LOGGER.info("Removed %d orphaned legacy sensor entities", removed)
+
+
 async def async_setup_entry(
     hass: core.HomeAssistant,
     config_entry: config_entries.ConfigEntry,
@@ -211,6 +250,8 @@ async def async_setup_entry(
                     )
                 )
 
+    expected_unique_ids = {entity.unique_id for entity in entities}
+    _remove_orphaned_entities(hass, config_entry, expected_unique_ids)
     async_add_entities(entities)
 
 
@@ -273,12 +314,13 @@ class RemehaModbusSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return a unique ID based on hardware identifiers and register address."""
-        # Use host+port+slave_id plus an address-based suffix so duplicate register
-        # names in different sections do not collide in Home Assistant.
-        suffix = self._unique_sensor_key
-        if self._sensor_key.startswith("zone") and self._sensor_key.count("_") >= 2:
-            suffix = f"{suffix}_{self._sensor_key.split('_')[0]}"
-        return f"{self._host}_{self._port}_{self._slave_id}_{suffix}"
+        return _entity_unique_id(
+            self._host,
+            self._port,
+            self._slave_id,
+            self._sensor_key,
+            self._unique_sensor_key,
+        )
 
     @property
     def native_value(self):

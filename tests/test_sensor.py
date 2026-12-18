@@ -3,7 +3,12 @@
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remeha_modbus.const import DOMAIN
+from custom_components.remeha_modbus.const import (
+    CONF_HOST,
+    CONF_PORT,
+    CONF_SLAVE_ID,
+    DOMAIN,
+)
 
 from .fake_remeha import ENTRY_DATA
 
@@ -15,6 +20,39 @@ def _entity_id(hass, entry, unique_id_suffix):
         if entity.domain == "sensor" and entity.unique_id.endswith(unique_id_suffix):
             return entity.entity_id
     raise AssertionError(f"No sensor with unique_id suffix {unique_id_suffix!r}")
+
+
+async def test_setup_removes_orphaned_legacy_sensor_entities(hass, mock_client):
+    """Test that stale entities from the old unique-ID format are cleaned up."""
+    entry = MockConfigEntry(domain=DOMAIN, data=dict(ENTRY_DATA))
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    prefix = (
+        f"{ENTRY_DATA[CONF_HOST]}_{ENTRY_DATA[CONF_PORT]}_"
+        f"{ENTRY_DATA[CONF_SLAVE_ID]}_"
+    )
+    legacy = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{prefix}outside_temperature",
+        config_entry=entry,
+        suggested_object_id="test_remeha_outside_temperature_legacy",
+    )
+    current = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{prefix}outside_temperature_384",
+        config_entry=entry,
+        suggested_object_id="test_remeha_outside_temperature_current",
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert registry.async_get(legacy.entity_id) is None
+    assert registry.async_get(current.entity_id) is not None
+    assert hass.states.get(current.entity_id).state == "9.51"
+    assert hass.states.get(legacy.entity_id) is None
 
 
 async def test_sensor_state_and_units(hass, setup_entry):
