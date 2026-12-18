@@ -67,6 +67,18 @@ Home Assistant 2026.11 and newer includes the Marketplace, which replaces HACS.
 | DHW Energy Consumption | kWh | Total domestic hot water energy |
 | Service Required | - | Maintenance status |
 
+## Example dashboard
+
+[dashboards/heizungsanlage.yaml](dashboards/heizungsanlage.yaml) contains a compact dashboard with:
+
+- live flow and return temperatures, water pressure and heating setpoint
+- a 24-hour temperature history
+- status and demand information from the heat generator
+- heating circuit setpoints, modes and pump information
+- maintenance, error and energy counters
+
+It uses only built-in Home Assistant cards. To use it, create a dashboard, open its raw configuration editor and paste the contents of the file. The entity IDs are for the German UI and the reference installation; if your IDs differ, adjust the common entity-ID prefix in the YAML.
+
 ## Based on
 
 - [remeha-modbus](https://github.com/klacol/remeha-modbus) – Python library for Modbus communication with Remeha heating systems

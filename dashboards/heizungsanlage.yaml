@@ -1,0 +1,158 @@
+# Example dashboard for the Remeha Modbus integration.
+#
+# The entity IDs below use the German translation and the device name of the
+# reference installation. If your entity IDs differ, replace the common prefix
+# with the prefix used in your Home Assistant instance.
+title: Heizungsanlage
+views:
+  - title: Heizungsanlage
+    path: heizungsanlage
+    icon: mdi:radiator
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Betrieb
+            heading_style: title
+            icon: mdi:fire
+          - type: gauge
+            entity: sensor.technik_gastherme_remeha_quinta_ace_vorlauftemperatur_hauptsteuerung
+            name: Vorlauf
+            min: 0
+            max: 90
+            needle: true
+            severity:
+              green: 0
+              yellow: 55
+              red: 70
+          - type: gauge
+            entity: sensor.technik_gastherme_remeha_quinta_ace_wasserdruck
+            name: Wasserdruck
+            min: 0
+            max: 3
+            needle: true
+          - type: tile
+            entity: sensor.technik_gastherme_remeha_quinta_ace_aussentemperatur
+            name: Außentemperatur
+            icon: mdi:thermometer
+            color: light-blue
+          - type: tile
+            entity: sensor.technik_gastherme_remeha_quinta_ace_heizungssollwert
+            name: Heizungssollwert
+            icon: mdi:thermostat
+            color: deep-orange
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Verlauf & Erzeuger
+            heading_style: title
+            icon: mdi:chart-line
+          - type: history-graph
+            title: Letzte 24 Stunden
+            hours_to_show: 24
+            entities:
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_vorlauftemperatur_hauptsteuerung
+                name: Vorlauf
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_rucklauftemperatur_hauptsteuerung
+                name: Rücklauf
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_aussentemperatur
+                name: Außentemperatur
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_heizungssollwert
+                name: Sollwert
+          - type: tile
+            entity: sensor.technik_gastherme_remeha_quinta_ace_erzeuger_status
+            name: Erzeuger-Status
+            icon: mdi:chip
+            color: teal
+          - type: tile
+            entity: sensor.technik_gastherme_remeha_quinta_ace_erzeuger_anforderung
+            name: Erzeuger-Anforderung
+            icon: mdi:hand-back-right
+            color: amber
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Heizkreise
+            heading_style: title
+            icon: mdi:heating-coil
+          - type: entities
+            title: Heizkreis 1
+            state_color: true
+            entities:
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_vorlaufsollwert
+                name: Vorlaufsollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_aktueller_vorlauf_sollwert
+                name: Aktueller Vorlauf-Sollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_raumsollwert
+                name: Raumsollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_modus
+                name: Modus
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_aktuelle_aktivitat
+                name: Aktivität
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_aktueller_heizmodus
+                name: Heizmodus
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_1_heizanforderung
+                name: Heizanforderung
+          - type: entities
+            title: Heizkreis 2
+            state_color: true
+            entities:
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_vorlaufsollwert
+                name: Vorlaufsollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_aktueller_vorlauf_sollwert
+                name: Aktueller Vorlauf-Sollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_raumsollwert
+                name: Raumsollwert
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_modus
+                name: Modus
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_aktuelle_aktivitat
+                name: Aktivität
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_aktueller_heizmodus
+                name: Heizmodus
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_heizanforderung
+                name: Heizanforderung
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_pumpe_lauft
+                name: Pumpe läuft
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_kreis_2_pumpenstunden
+                name: Pumpenstunden
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wartung & Energie
+            heading_style: title
+            icon: mdi:wrench-clock
+          - type: entities
+            title: Diagnose
+            state_color: true
+            entities:
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_wartung_erforderlich
+                name: Wartung erforderlich
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_wartungsmeldung
+                name: Wartungsmeldung
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_fehlercode_1
+                name: Fehlercode 1
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_fehlerstufe_1
+                name: Fehlerstufe 1
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_flammenstrom
+                name: Flammenstrom
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_abgastemperatur
+                name: Abgastemperatur
+          - type: entities
+            title: Zähler
+            state_color: true
+            entities:
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_brennerstarts_hauptsteuerung
+                name: Brennerstarts
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_gesamtbetriebsstunden
+                name: Gesamtbetriebsstunden
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_betriebsstunden_seit_wartung
+                name: Betriebsstunden seit Wartung
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_brennstunden_seit_wartung
+                name: Brennstunden seit Wartung
+              - entity: sensor.technik_gastherme_remeha_quinta_ace_energieverbrauch_heizung
+                name: Energieverbrauch Heizung
