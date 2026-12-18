@@ -6,7 +6,12 @@ from homeassistant import core
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from remeha_modbus import NOT_SUPPORTED, RemehaModbusClient
+from remeha_modbus import (
+    DEVICE_NOT_AVAILABLE,
+    INACTIVE,
+    NOT_SUPPORTED,
+    RemehaModbusClient,
+)
 from remeha_modbus.device_map import identify_device
 
 from .const import (
@@ -51,18 +56,7 @@ async def async_setup_entry(hass: core.HomeAssistant, entry: ConfigEntry) -> boo
         connected = await client.connect()
         if connected:
             device_info = await client.read_device_info()
-            # Collect article numbers from board info
-            article_numbers = []
-            for key, value in device_info.items():
-                if isinstance(value, dict):
-                    an = value.get("article_number")
-                    if an and not isinstance(an, type(NOT_SUPPORTED)):
-                        article_numbers.append(int(an))
-            device_type = device_info.get("device_type_gtw08")
-            if not isinstance(device_type, type(NOT_SUPPORTED)) and isinstance(device_type, int):
-                model = identify_device(article_numbers, device_type)
-            else:
-                model = identify_device(article_numbers)
+            model = identify_device(device_info)
     except Exception as err:
         _LOGGER.warning("Could not identify device model: %s", err)
 
@@ -83,10 +77,12 @@ async def async_setup_entry(hass: core.HomeAssistant, entry: ConfigEntry) -> boo
                     for zone_num in range(1, min(num_zones, 12) + 1):
                         zone_data = await client_instance.read_zone(zone_num)
                         fetched.update(zone_data)
-                # Filter out NOT_SUPPORTED values
+                # Filter out unavailable sentinel values
                 fetched = {
                     k: v for k, v in fetched.items()
-                    if not isinstance(v, type(NOT_SUPPORTED))
+                    if v is not NOT_SUPPORTED
+                    and v is not INACTIVE
+                    and v is not DEVICE_NOT_AVAILABLE
                 }
                 data[client_name] = fetched
             except Exception as err:

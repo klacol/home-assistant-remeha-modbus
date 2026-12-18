@@ -68,6 +68,12 @@ Custom Home Assistant integration for **Remeha Quinta Ace** gas boilers via the 
 
 - [remeha-modbus](https://github.com/klacol/remeha-modbus) – Python library for Modbus communication with Remeha heating systems
 
+# Development
+
+The integration is built on the [remeha-modbus](https://github.com/klacol/remeha-modbus) Python library.
+
+Integration tests use the official Home Assistant test package [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant).
+
 ## Disclaimer
 
 Remeha® is a registered trademark of BDR Thermea Group. This project is not affiliated with, endorsed by, or connected to Remeha or BDR Thermea Group. All product names, trademarks, and registered trademarks are the property of their respective owners.
