@@ -1,1 +1,1 @@
-remeha-modbus==0.3.0
+remeha-modbus==0.4.0

@@ -7,11 +7,14 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.util import slugify
+from modbus_connection import ModbusTcpParams
 
 from remeha_modbus import RemehaModbusClient
+from remeha_modbus.registers import SYSTEM_DISCOVERY_REGISTERS
 
 from .const import (
     DOMAIN,
@@ -24,6 +27,10 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_PROBE_REGISTER = next(
+    register for register in SYSTEM_DISCOVERY_REGISTERS if register.name == "number_of_zones"
+)
 
 
 @callback
@@ -56,13 +63,12 @@ class RemehaModbusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _test_connection(self, host: str, port: int, slave_id: int) -> bool:
         """Test if we can connect to the Modbus gateway."""
-        client = RemehaModbusClient(host=host, port=port, slave_id=slave_id)
         try:
-            connected = await client.connect()
-            if not connected:
-                self._errors[CONF_HOST] = "cannot_connect"
-                return False
-            await client.disconnect()
+            async with async_get_temporary_unit(
+                self.hass, ModbusTcpParams(host=host, port=port), slave_id
+            ) as unit:
+                client = RemehaModbusClient.from_unit(unit)
+                await client.read_register(_PROBE_REGISTER)
             return True
         except Exception:
             self._errors[CONF_HOST] = "cannot_connect"

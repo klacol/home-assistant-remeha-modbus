@@ -2,6 +2,6 @@
   "name": "Remeha Modbus",
   "render_readme": true,
   "domains": ["sensor"],
-  "homeassistant": "2024.1.0",
+  "homeassistant": "2026.9.0",
   "iot_class": "local_polling"
 }

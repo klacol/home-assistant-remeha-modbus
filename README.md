@@ -1,6 +1,6 @@
 # Home Assistant Remeha Modbus Integration
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 
 Custom Home Assistant integration for **Remeha Quinta Ace** gas boilers via the **GTW-08 Modbus gateway**.
 
@@ -23,18 +23,21 @@ Custom Home Assistant integration for **Remeha Quinta Ace** gas boilers via the 
 
 ## Requirements
 
+- Home Assistant 2026.9 or newer for shared Modbus connections; the built-in Marketplace requires Home Assistant 2026.11 or newer
 - Remeha Quinta Ace gas boiler
 - GTW-08 Modbus gateway (connected to the boiler)
 - Network connection to the GTW-08 (Modbus TCP, port 502)
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-1. Open HACS → Integrations → ⋮ → Custom repositories
-2. Add repository URL: `https://github.com/klacol/home-assistant-remeha-modbus`
-3. Category: Integration
-4. Install the integration and restart Home Assistant
+Home Assistant 2026.11 and newer includes the Marketplace, which replaces HACS.
+
+1. Go to **Settings** → **Marketplace**.
+2. If **Remeha Modbus** is not listed, select **Add from link** in the upper-right corner and enter `https://github.com/klacol/home-assistant-remeha-modbus`. Select **Add**. Adding a custom repository requires connecting GitHub when prompted.
+3. Open **Remeha Modbus** and select **Install**.
+4. Follow Home Assistant's prompt if a restart is required, then continue with the configuration below.
 
 ### Manual
 

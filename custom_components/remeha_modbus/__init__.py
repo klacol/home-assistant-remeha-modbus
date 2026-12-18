@@ -3,8 +3,10 @@ import logging
 from datetime import timedelta
 
 from homeassistant import core
+from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from modbus_connection import ModbusTcpParams
 
 from remeha_modbus import (
     DEVICE_NOT_AVAILABLE,
@@ -47,16 +49,17 @@ async def async_setup_entry(hass: core.HomeAssistant, entry: ConfigEntry) -> boo
     port = entry.data.get(CONF_PORT, DEFAULT_PORT)
     slave_id = entry.data.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID)
 
-    client = RemehaModbusClient(host=host, port=port, slave_id=slave_id)
+    unit = async_get_unit(
+        hass, entry, ModbusTcpParams(host=host, port=port), slave_id
+    )
+    client = RemehaModbusClient.from_unit(unit)
     hass.data[DOMAIN]["api"][name] = client
 
     # Try to identify device model
     model = None
     try:
-        connected = await client.connect()
-        if connected:
-            device_info = await client.read_device_info()
-            model = identify_device(device_info)
+        device_info = await client.read_device_info()
+        model = identify_device(device_info)
     except Exception as err:
         _LOGGER.warning("Could not identify device model: %s", err)
 
@@ -67,8 +70,6 @@ async def async_setup_entry(hass: core.HomeAssistant, entry: ConfigEntry) -> boo
         data = {}
         clients = hass.data[DOMAIN]["api"]
         for client_name, client_instance in clients.items():
-            if not client_instance.connected:
-                await client_instance.connect()
             try:
                 fetched = await client_instance.read_all_sensors()
                 # Also read zones
@@ -119,7 +120,5 @@ async def async_unload_entry(hass: core.HomeAssistant, entry: ConfigEntry) -> bo
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        client = hass.data[DOMAIN]["api"].pop(name, None)
-        if client and client.connected:
-            await client.disconnect()
+        hass.data[DOMAIN]["api"].pop(name, None)
     return unload_ok

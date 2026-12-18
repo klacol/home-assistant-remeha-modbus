@@ -99,31 +99,27 @@ class FakeRemehaModbusClient:
     """Fake replacement for RemehaModbusClient used by the integration tests."""
 
     instances = []
+    shared_units = []
+    temporary_units = []
     connect_result = True
 
-    def __init__(self, host=None, port=502, slave_id=100, **kwargs):
-        self.host = host
-        self.port = port
-        self.slave_id = slave_id
-        self.connected = False
-        self.disconnected = False
-        self.calls = {"connect": 0, "disconnect": 0, "read_device_info": 0,
+    def __init__(self, unit=None):
+        self.unit = unit
+        self.calls = {"read_register": 0, "read_device_info": 0,
                       "read_all_sensors": 0, "read_zone": 0}
         FakeRemehaModbusClient.instances.append(self)
 
-    async def connect(self):
-        """Simulate connecting to the gateway."""
-        self.calls["connect"] += 1
-        if not self.connect_result:
-            return False
-        self.connected = True
-        return True
+    @classmethod
+    def from_unit(cls, unit, **kwargs):
+        """Return a fake client bound to the supplied Home Assistant unit."""
+        return cls(unit)
 
-    async def disconnect(self):
-        """Simulate disconnecting from the gateway."""
-        self.calls["disconnect"] += 1
-        self.connected = False
-        self.disconnected = True
+    async def read_register(self, register):
+        """Simulate the probe read used by the config flow."""
+        self.calls["read_register"] += 1
+        if not self.connect_result:
+            raise ConnectionError("fake connection failure")
+        return 4
 
     async def read_device_info(self):
         """Return the observed board fingerprint."""
@@ -144,3 +140,11 @@ class FakeRemehaModbusClient:
         data = {reg.name: None for reg in get_zone_registers(zone_number)}
         data.update(ZONE_SAMPLES.get(zone_number, {}))
         return data
+
+
+class FakeModbusUnit:
+    """Identify the connection parameters handed over by Home Assistant."""
+
+    def __init__(self, params, unit_id):
+        self.params = params
+        self.unit_id = unit_id

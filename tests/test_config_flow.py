@@ -34,6 +34,10 @@ async def test_user_flow_creates_entry(hass, mock_client):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == ENTRY_DATA["name"]
     assert result["data"] == ENTRY_DATA
+    unit = mock_client.temporary_units[-1]
+    assert unit.params.host == ENTRY_DATA[CONF_HOST]
+    assert unit.params.port == ENTRY_DATA[CONF_PORT]
+    assert unit.unit_id == ENTRY_DATA[CONF_SLAVE_ID]
 
 
 async def test_user_flow_rejects_duplicate_host(hass, mock_client):
@@ -60,9 +64,10 @@ async def test_user_flow_reports_connection_failure(hass, mock_client):
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_HOST: "cannot_connect"}
+    assert mock_client.instances[-1].calls["read_register"] == 1
 
 
-async def test_options_flow_updates_entry(hass, setup_entry):
+async def test_options_flow_updates_entry(hass, setup_entry, mock_client):
     """Test that the options flow updates host, port and slave ID."""
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)
     assert result["type"] is FlowResultType.FORM
@@ -82,3 +87,7 @@ async def test_options_flow_updates_entry(hass, setup_entry):
     assert setup_entry.data[CONF_HOST] == updated[CONF_HOST]
     assert setup_entry.data[CONF_PORT] == updated[CONF_PORT]
     assert setup_entry.data[CONF_SLAVE_ID] == updated[CONF_SLAVE_ID]
+    unit = mock_client.shared_units[-1]
+    assert unit.params.host == updated[CONF_HOST]
+    assert unit.params.port == updated[CONF_PORT]
+    assert unit.unit_id == updated[CONF_SLAVE_ID]
